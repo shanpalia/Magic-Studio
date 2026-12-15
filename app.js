@@ -15,7 +15,27 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{doc
 document.querySelectorAll('[data-gradient]').forEach(b=>b.addEventListener('click',()=>{gradient=b.dataset.gradient;bgImage=null;transparent=false;stage.style.background='';draw()}));
 document.getElementById('bgInput').addEventListener('change',e=>loadImage(e.target.files[0],img=>{bgImage=img;transparent=false;draw()}));
 document.getElementById('compareBtn').addEventListener('click',()=>{compare=!compare;draw();document.getElementById('compareBtn').textContent=compare?'Show edit':'⇄ Compare'});
-document.getElementById('downloadBtn').addEventListener('click',()=>{if(!photo){alert('Please upload a photo first.');return}const a=document.createElement('a');a.download='my-studio-edit.png';a.href=canvas.toDataURL('image/png');a.click()});
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+ if(!photo){alert('Please upload a photo first.');return}
+ const format=document.getElementById('downloadFormat').value;
+ const exportCanvas=document.createElement('canvas');
+ exportCanvas.width=canvas.width;exportCanvas.height=canvas.height;
+ const exportCtx=exportCanvas.getContext('2d');
+ if(format==='transparent'){
+  if(!transparent){alert('Transparent PNG ke liye pehle AI Background Remover chalayein.');return}
+  exportCtx.drawImage(photo,0,0,exportCanvas.width,exportCanvas.height);
+ }else{
+  if(format==='jpg'&&transparent){exportCtx.fillStyle='#ffffff';exportCtx.fillRect(0,0,exportCanvas.width,exportCanvas.height);}
+  exportCtx.drawImage(canvas,0,0);
+ }
+ const mime=format==='jpg'?'image/jpeg':'image/png';
+ exportCanvas.toBlob(blob=>{
+  if(!blob){alert('Image export nahi ho paya. Dobara koshish karein.');return}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.download=format==='jpg'?'my-studio-edit.jpg':format==='transparent'?'my-studio-transparent.png':'my-studio-edit.png';
+  a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ },mime,0.94);
+});
 document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(zoom+.1,2);document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';draw()};document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(.5,zoom-.1);document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';draw()};window.addEventListener('resize',()=>{if(photo)draw()});
 const removeBtn=document.getElementById('removeBgBtn'),removeStatus=document.getElementById('removeStatus');
 let removeBackgroundFn=null;
