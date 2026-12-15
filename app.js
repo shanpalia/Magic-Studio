@@ -24,24 +24,19 @@ removeBtn.addEventListener('click',async()=>{
  removeBtn.disabled=true;removeBtn.textContent='Preparing AI model…';removeStatus.textContent='Loading the background-removal AI model. First use may take a while.';
  try{
   if(!removeBackgroundFn){
-   const module=await import('https://esm.sh/@bg0/browser@0.1.2');
-   removeBackgroundFn=module.removeBackground;
-   if(typeof removeBackgroundFn!=='function')throw new Error('BG0 browser model library did not load correctly.');
+   const module=await import('https://esm.sh/@imgly/background-removal@1.7.0');
+   removeBackgroundFn=module.removeBackground||module.default;
   }
   const sourceCanvas=document.createElement('canvas');
   sourceCanvas.width=photo.naturalWidth||photo.width;sourceCanvas.height=photo.naturalHeight||photo.height;
   sourceCanvas.getContext('2d').drawImage(photo,0,0,sourceCanvas.width,sourceCanvas.height);
   const sourceBlob=await new Promise((resolve,reject)=>sourceCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare image.')),'image/png'));
   removeBtn.textContent='Removing background…';
-  const result=await removeBackgroundFn(sourceBlob,{
-   quality:'quality',
-   onProgress:({progress,message}={})=>{
-    const pct=typeof progress==='number'?Math.round(progress*100):null;
-    removeStatus.textContent=(message||'Processing image')+(pct!==null?' · '+pct+'%':'');
-   }
-  });
-  if(!result||!result.blob)throw new Error('AI model returned no image.');
-  const resultUrl=URL.createObjectURL(result.blob),cutout=new Image();
+  const result=await removeBackgroundFn(sourceBlob,{model:'small',progress:(key,current,total)=>{
+   const pct=total?Math.round(current/total*100):0;
+   removeStatus.textContent=(key&&key.startsWith('fetch:')?'Downloading AI model':'Processing image')+' · '+pct+'%';
+  }});
+  const resultUrl=URL.createObjectURL(result),cutout=new Image();
   cutout.onload=()=>{
    photo=cutout;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);
    removeStatus.textContent='Background removed! Choose a new background or download your transparent PNG.';
