@@ -21,3 +21,12 @@
 .retouch-control input[type=range]{width:100%;accent-color:#344f73;cursor:pointer;}
 #retouchPanel>.muted{margin:8px 0 22px;}
 #resetRetouchBtn{margin-top:10px;}
+
+/* Expand canvas controls */
+.expand-ratios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 22px;}
+.expand-ratio{min-height:62px;padding:9px 10px;text-align:left;border:1px solid #e0e6ee;border-radius:9px;background:#fff;color:#526075;cursor:pointer;}
+.expand-ratio b,.expand-ratio small{display:block;}
+.expand-ratio b{font-size:13px;color:#344f73;}
+.expand-ratio small{margin-top:4px;color:#929dad;font-size:10px;}
+.expand-ratio.active{border-color:#526b91;background:#f0f3f7;box-shadow:0 0 0 2px #526b9118;}
+.expand-dimensions{display:block;margin-top:12px;color:#8994a4;font-size:11px;font-variant-numeric:tabular-nums;}
