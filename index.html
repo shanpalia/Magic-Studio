@@ -36,6 +36,15 @@
   </div><h3>Custom color</h3><label class="color-picker"><input type="color" id="customColor" value="#ffffff"><span>Choose a color</span><code id="colorHex">#FFFFFF</code></label><button class="outline full" id="transparentBtn">Transparent background</button></section>
   <section id="gradientPanel" hidden><h3>Gradient styles</h3><div class="gradients"><button data-gradient="linear-gradient(135deg,#60a5fa,#a78bfa)"></button><button data-gradient="linear-gradient(135deg,#fda4af,#fbcfe8)"></button><button data-gradient="linear-gradient(135deg,#34d399,#a7f3d0)"></button><button data-gradient="linear-gradient(135deg,#111827,#64748b)"></button></div></section>
   <section id="imagePanel" hidden><h3>Upload a background</h3><label class="upload-bg">＋ Choose background image<input type="file" id="bgInput" accept="image/*"></label></section>
+  <section id="retouchPanel" hidden>
+   <h3>Photo adjustments</h3>
+   <p class="muted">Fine-tune your photo. Changes appear instantly in the preview.</p>
+   <div class="retouch-control"><label for="retouchBrightness">Brightness <output id="brightnessValue">100%</output></label><input id="retouchBrightness" type="range" min="50" max="150" value="100"></div>
+   <div class="retouch-control"><label for="retouchContrast">Contrast <output id="contrastValue">100%</output></label><input id="retouchContrast" type="range" min="50" max="150" value="100"></div>
+   <div class="retouch-control"><label for="retouchSaturation">Saturation <output id="saturationValue">100%</output></label><input id="retouchSaturation" type="range" min="0" max="200" value="100"></div>
+   <div class="retouch-control"><label for="retouchWarmth">Warmth <output id="warmthValue">0</output></label><input id="retouchWarmth" type="range" min="-50" max="50" value="0"></div>
+   <button class="outline full" id="resetRetouchBtn">↺ Reset adjustments</button>
+  </section>
   <section class="remove-card"><h3>AI Background Remover</h3><p class="muted">Remove the photo background automatically with AI.</p><button class="primary full" id="removeBgBtn">✦ Remove Background</button><small id="removeStatus" role="status" aria-live="polite">Free browser processing · First use downloads the AI model.</small></section>
   <div class="ai-card"><div class="ai-title">✦ AI Background</div><p>Describe the background you want to create.</p><textarea id="prompt" placeholder="e.g. Minimal studio with soft natural lighting..."></textarea><button class="primary full" id="aiBtn">Generate background ✦</button><small id="aiMessage">AI generation will be connected in a future update.</small></div>
   <footer class="panel-footer">© 2026 PaliaAPK HUB <span>•</span> Developer by ShanPalia</footer>
