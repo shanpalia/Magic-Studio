@@ -2,13 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My Studio — PaliaAPK HUB</title><link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#f7f9fc">
+<meta name="description" content="My Studio by PaliaAPK HUB — a clean, professional online photo editing workspace.">
+<title>My Studio | PaliaAPK HUB</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
- <a class="brand" href="#"><span class="logo">M</span><span><b>My Studio</b><small>BY PALIAAPK HUB</small></span></a>
- <div class="top-actions"><span class="save-state">● All changes local</span><button id="compareBtn" class="ghost">Compare</button><button id="downloadBtn" class="primary">Download PNG ↓</button></div>
+ <a class="brand" href="#" aria-label="My Studio by PaliaAPK HUB home"><span class="logo">PS</span><span class="brand-copy"><b>My Studio</b><small>BY PALIAAPK HUB</small></span></a>
+ <div class="top-actions"><span class="save-state"><i></i> Private workspace</span><button id="compareBtn" class="ghost">⇄ Compare</button><button id="downloadBtn" class="primary">Download PNG <b>↓</b></button></div>
 </header>
+<div class="brand-strip"><span>CREATIVE TOOLS</span><span class="brand-dot">•</span><span>MADE FOR EVERY CREATOR</span><span class="brand-by">A PaliaAPK HUB product</span></div>
 <main class="workspace">
  <aside class="tools">
   <button class="tool active" data-tool="Background"><span>◧</span>Background</button>
@@ -16,15 +19,15 @@
   <button class="tool" data-tool="Expand"><span>⤢</span>Expand</button>
   <button class="tool" data-tool="Upscale"><span>⌕</span>Upscale</button>
   <button class="tool" data-tool="Enhance"><span>☼</span>Enhance</button>
-  <div class="tool-foot">MY STUDIO<br><small>v1.0</small></div>
+  <div class="tool-foot"><b>MY STUDIO</b><small>BY PALIAAPK HUB</small><small>v1.0</small></div>
  </aside>
  <section class="editor">
-  <div class="canvas-head"><div><b id="toolHeading">Background</b><small>Make your image stand out</small></div><div class="zoom"><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button></div></div>
-  <div class="canvas-wrap" id="canvasWrap"><div class="canvas-stage" id="canvasStage"><div class="empty-state" id="emptyState"><div class="upload-symbol">＋</div><h2>Start with a photo</h2><p>Upload an image to begin editing</p><label class="primary upload-label">Upload image<input type="file" id="imageInput" accept="image/*"></label><small>JPG, PNG or WEBP</small></div><canvas id="previewCanvas" hidden></canvas></div></div>
-  <div class="canvas-foot"><span>✨ Professional photo workspace</span><span>Developer by ShanPalia</span></div>
+  <div class="canvas-head"><div><b id="toolHeading">Background</b><small>Make your image stand out</small></div><div class="zoom"><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomLabel">100%</span><button id="zoomIn" aria-label="Zoom in">+</button></div></div>
+  <div class="canvas-wrap" id="canvasWrap"><div class="drop-hint" id="dropHint"><strong>Drop your image here</strong><span>Release to open in My Studio</span></div><div class="canvas-stage" id="canvasStage"><div class="empty-state" id="emptyState"><div class="upload-symbol">↥</div><h2>Bring your creativity to life</h2><p>Drag and drop an image anywhere in this area, or browse your device.</p><label class="primary upload-label">Choose an image<input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp"></label><small>Supports JPG, PNG and WEBP</small></div><canvas id="previewCanvas" hidden></canvas></div></div>
+  <div class="canvas-foot"><span>✦ Your creative workspace</span><span>Developer by ShanPalia</span></div>
  </section>
  <aside class="settings">
-  <div class="panel-title"><h2>Background</h2><span class="tag">EDITOR</span></div>
+  <div class="panel-title"><h2>Background</h2><span class="tag">MY STUDIO</span></div>
   <p class="muted">Choose a background style for your image.</p>
   <div class="tabs"><button class="tab active" data-tab="color">Color</button><button class="tab" data-tab="gradient">Gradient</button><button class="tab" data-tab="image">Image</button></div>
   <section id="colorPanel"><h3>Popular colors</h3><div class="swatches">
@@ -32,7 +35,8 @@
   </div><h3>Custom color</h3><label class="color-picker"><input type="color" id="customColor" value="#ffffff"><span>Choose a color</span><code id="colorHex">#FFFFFF</code></label><button class="outline full" id="transparentBtn">Transparent background</button></section>
   <section id="gradientPanel" hidden><h3>Gradient styles</h3><div class="gradients"><button data-gradient="linear-gradient(135deg,#60a5fa,#a78bfa)"></button><button data-gradient="linear-gradient(135deg,#fda4af,#fbcfe8)"></button><button data-gradient="linear-gradient(135deg,#34d399,#a7f3d0)"></button><button data-gradient="linear-gradient(135deg,#111827,#64748b)"></button></div></section>
   <section id="imagePanel" hidden><h3>Upload a background</h3><label class="upload-bg">＋ Choose background image<input type="file" id="bgInput" accept="image/*"></label></section>
-  <div class="ai-card"><div class="ai-title">✦ AI Background</div><p>Describe the background you want to create.</p><textarea id="prompt" placeholder="e.g. Minimal studio with soft natural lighting..."></textarea><button class="primary full" id="aiBtn">Generate background ✦</button><small id="aiMessage">AI generation will be connected in the next backend phase.</small></div>
+  <div class="ai-card"><div class="ai-title">✦ AI Background</div><p>Describe the background you want to create.</p><textarea id="prompt" placeholder="e.g. Minimal studio with soft natural lighting..."></textarea><button class="primary full" id="aiBtn">Generate background ✦</button><small id="aiMessage">AI generation will be connected in a future update.</small></div>
+  <footer class="panel-footer">© 2026 PaliaAPK HUB <span>•</span> Developer by ShanPalia</footer>
  </aside>
 </main>
 <script src="app.js"></script>
