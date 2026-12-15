@@ -13,3 +13,11 @@
 
 .remove-card.remove-focus{border-color:#263f60;box-shadow:0 0 0 3px #263f601c;animation:removeFocusPulse 1.5s ease-in-out 2;}
 @keyframes removeFocusPulse{50%{box-shadow:0 0 0 6px #263f6020;}}
+
+/* Retouch controls */
+.retouch-control{margin:20px 0 22px;}
+.retouch-control label{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#4d5a6d;font-size:12px;font-weight:650;}
+.retouch-control output{color:#344f73;font-variant-numeric:tabular-nums;font-weight:700;}
+.retouch-control input[type=range]{width:100%;accent-color:#344f73;cursor:pointer;}
+#retouchPanel>.muted{margin:8px 0 22px;}
+#resetRetouchBtn{margin-top:10px;}
