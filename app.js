@@ -97,18 +97,38 @@ let esrganSession=null,esrganOrt=null;
 function setUpscaleProgress(label,percent=null){const wrap=document.getElementById('upscaleProgressWrap'),txt=document.getElementById('upscaleProgressText'),pct=document.getElementById('upscaleProgressPercent'),fill=document.getElementById('upscaleProgressFill');if(!wrap)return;wrap.hidden=false;txt.textContent=label;if(percent===null){pct.textContent='…';fill.style.width='12%';fill.classList.add('indeterminate')}else{const value=Math.max(0,Math.min(100,Math.round(percent)));pct.textContent=value+'%';fill.style.width=value+'%';fill.classList.remove('indeterminate')}}
 async function loadEsrgan(){
  if(esrganSession)return;
- setUpscaleProgress('Loading processing engine',0);
+ setUpscaleProgress('Loading processing engine',null);
  if(!window.ort){
   await new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
-   s.onload=resolve;s.onerror=()=>reject(new Error('AI engine load nahi hua. Internet check karein.'));document.head.appendChild(s);
+   s.onload=resolve;s.onerror=()=>reject(new Error('Processing engine load nahi hua. Internet check karein.'));document.head.appendChild(s);
   });
  }
  esrganOrt=window.ort;
  esrganOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
  esrganOrt.env.wasm.numThreads=1;
- setUpscaleProgress('Loading model',0);
- esrganSession=await esrganOrt.InferenceSession.create('https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx',{executionProviders:['wasm']});
+ setUpscaleProgress('Downloading model',null);
+ const modelUrl='https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx';
+ const response=await fetch(modelUrl);
+ if(!response.ok)throw new Error('Model download nahi ho paya.');
+ const totalBytes=Number(response.headers.get('content-length'))||0;
+ let modelBuffer;
+ if(response.body&&response.body.getReader){
+  const reader=response.body.getReader(),chunks=[];let received=0;
+  while(true){
+   const part=await reader.read();if(part.done)break;
+   chunks.push(part.value);received+=part.value.length;
+   if(totalBytes)setUpscaleProgress('Downloading model',received/totalBytes*100);
+  }
+  const bytes=new Uint8Array(received);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  modelBuffer=bytes.buffer;
+ }else{
+  modelBuffer=await response.arrayBuffer();
+  setUpscaleProgress('Downloading model',100);
+ }
+ setUpscaleProgress('Preparing model',null);
+ esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['wasm']});
 }
 async function runRealEsrgan(source){
  await loadEsrgan();
@@ -134,7 +154,7 @@ async function runRealEsrgan(source){
    const out=result[outputName],arr=out.data,ow=tw*4,oh=th*4,rgba=new Uint8ClampedArray(ow*oh*4);
    for(let p=0,q=0;p<ow*oh;p++,q+=4){rgba[q]=Math.max(0,Math.min(255,Math.round(arr[p]*255)));rgba[q+1]=Math.max(0,Math.min(255,Math.round(arr[ow*oh+p]*255)));rgba[q+2]=Math.max(0,Math.min(255,Math.round(arr[2*ow*oh+p]*255)));rgba[q+3]=255;}
    outCtx.putImageData(new ImageData(rgba,ow,oh),x*4,y*4);
-   done++;setUpscaleProgress('Processing photo',done/total*100);
+   done++;setUpscaleProgress('Processing photo · '+done+'/'+total+' parts',done/total*100);
   }
  }
  return await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
