@@ -41,7 +41,7 @@ removeBtn.addEventListener('click',async()=>{
    }
   });
   if(!result||!result.blob)throw new Error('AI model returned no image.');
-  const resultUrl=URL.createObjectURL(result),cutout=new Image();
+  const resultUrl=URL.createObjectURL(result.blob),cutout=new Image();
   cutout.onload=()=>{
    photo=cutout;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);
    removeStatus.textContent='Background removed! Choose a new background or download your transparent PNG.';
