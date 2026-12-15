@@ -44,9 +44,10 @@
     <button class="upscale-option" data-target="3840" aria-pressed="false"><b>4K</b><small>3840 px long edge</small></button>
    </div>
    <div class="upscale-info"><span>Output resolution</span><b id="upscaleDimensions">Upload a photo</b></div>
-   <button class="primary full" id="applyUpscaleBtn">Apply Upscale</button>
-   <button class="outline full" id="resetUpscaleBtn">↺ Reset to original</button>
-   <p class="upscale-note">Free browser resizing · No API key or per-image charge. This changes pixel dimensions; it does not add AI-reconstructed details.</p>
+   <button class="primary full" id="applyUpscaleBtn">✦ AI Upscale Photo</button>
+   <button class="outline full" id="resetUpscaleBtn">↺ Restore original photo</button>
+   <p id="upscaleStatus" class="upscale-status" role="status" aria-live="polite">Real-ESRGAN AI · First use downloads a small model. Processing happens in your browser.</p>
+   <p class="upscale-note">AI enhancement can improve edges and details; results depend on the original photo. Large images may take time on low-memory PCs.</p>
   </section>
   <section id="expandPanel" hidden>
    <h3>Canvas size</h3>
