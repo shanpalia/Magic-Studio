@@ -94,6 +94,26 @@ document.querySelectorAll('.upscale-option').forEach(b=>b.addEventListener('clic
  });
 }));
 let esrganSession=null,esrganOrt=null;
+const ESRGAN_MODEL_URL='https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx';
+const ESRGAN_CACHE_DB='my-studio-model-cache',ESRGAN_CACHE_STORE='models',ESRGAN_CACHE_KEY='realesr-general-x4v3-fp16-v1';
+function openModelCache(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return}
+  const request=indexedDB.open(ESRGAN_CACHE_DB,1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(ESRGAN_CACHE_STORE))request.result.createObjectStore(ESRGAN_CACHE_STORE)};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Model cache open failed'));
+ });
+}
+async function getCachedModel(){
+ const db=await openModelCache();
+ try{return await new Promise((resolve,reject)=>{const tx=db.transaction(ESRGAN_CACHE_STORE,'readonly'),req=tx.objectStore(ESRGAN_CACHE_STORE).get(ESRGAN_CACHE_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
+ finally{db.close()}
+}
+async function saveCachedModel(buffer){
+ const db=await openModelCache();
+ try{await new Promise((resolve,reject)=>{const tx=db.transaction(ESRGAN_CACHE_STORE,'readwrite');tx.objectStore(ESRGAN_CACHE_STORE).put(buffer,ESRGAN_CACHE_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Cache save failed'))})}
+ finally{db.close()}
+}
 function setUpscaleProgress(label,percent=null){const wrap=document.getElementById('upscaleProgressWrap'),txt=document.getElementById('upscaleProgressText'),pct=document.getElementById('upscaleProgressPercent'),fill=document.getElementById('upscaleProgressFill');if(!wrap)return;wrap.hidden=false;txt.textContent=label;if(percent===null){pct.textContent='…';fill.style.width='12%';fill.classList.add('indeterminate')}else{const value=Math.max(0,Math.min(100,Math.round(percent)));pct.textContent=value+'%';fill.style.width=value+'%';fill.classList.remove('indeterminate')}}
 async function loadEsrgan(){
  if(esrganSession)return;
@@ -107,25 +127,31 @@ async function loadEsrgan(){
  esrganOrt=window.ort;
  esrganOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
  esrganOrt.env.wasm.numThreads=1;
- setUpscaleProgress('Downloading model',null);
- const modelUrl='https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx';
- const response=await fetch(modelUrl);
- if(!response.ok)throw new Error('Model download nahi ho paya.');
- const totalBytes=Number(response.headers.get('content-length'))||0;
- let modelBuffer;
- if(response.body&&response.body.getReader){
-  const reader=response.body.getReader(),chunks=[];let received=0;
-  while(true){
-   const part=await reader.read();if(part.done)break;
-   chunks.push(part.value);received+=part.value.length;
-   if(totalBytes)setUpscaleProgress('Downloading model',received/totalBytes*100);
+ let modelBuffer=null;
+ try{
+  modelBuffer=await getCachedModel();
+  if(modelBuffer)setUpscaleProgress('Using saved AI model · no download needed',100);
+ }catch(cacheReadError){modelBuffer=null;}
+ if(!modelBuffer){
+  setUpscaleProgress('Downloading AI model for first use',null);
+  const response=await fetch(ESRGAN_MODEL_URL);
+  if(!response.ok)throw new Error('Model download nahi ho paya.');
+  const totalBytes=Number(response.headers.get('content-length'))||0;
+  if(response.body&&response.body.getReader){
+   const reader=response.body.getReader(),chunks=[];let received=0;
+   while(true){
+    const part=await reader.read();if(part.done)break;
+    chunks.push(part.value);received+=part.value.length;
+    if(totalBytes)setUpscaleProgress('Downloading AI model',received/totalBytes*100);
+   }
+   const bytes=new Uint8Array(received);let offset=0;
+   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+   modelBuffer=bytes.buffer;
+  }else{
+   modelBuffer=await response.arrayBuffer();
+   setUpscaleProgress('Downloading AI model',100);
   }
-  const bytes=new Uint8Array(received);let offset=0;
-  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
-  modelBuffer=bytes.buffer;
- }else{
-  modelBuffer=await response.arrayBuffer();
-  setUpscaleProgress('Downloading model',100);
+  try{await saveCachedModel(modelBuffer);setUpscaleProgress('AI model downloaded and saved for next time',100)}catch(cacheWriteError){setUpscaleProgress('Model ready · browser storage unavailable, may download again',100)}
  }
  setUpscaleProgress('Starting GPU acceleration',null);
  try{
