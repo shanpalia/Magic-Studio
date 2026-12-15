@@ -45,10 +45,11 @@
 
 
 /* Before / After controls on the photo frame */
-.frame-compare{position:absolute;z-index:4;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;}
+.frame-compare{position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);width:max-content;display:flex;gap:4px;padding:4px;background:#ffffffed;border:1px solid #d8e1ee;border-radius:10px;box-shadow:0 3px 12px #172b4d20;pointer-events:none;}
 .frame-compare[hidden]{display:none;}
-.frame-compare button{pointer-events:auto;border:1px solid #ffffffa8;border-radius:7px;padding:7px 13px;background:#172b4de8;color:#fff;font-size:11px;font-weight:700;letter-spacing:.2px;box-shadow:0 2px 8px #172b4d30;cursor:pointer;}
-.frame-compare button[aria-pressed="true"]{background:#fff;color:#263f60;border-color:#fff;}
+.frame-compare button{pointer-events:auto;min-width:68px;border:1px solid transparent;border-radius:7px;padding:8px 15px;background:transparent;color:#526075;font-size:11px;font-weight:700;letter-spacing:.2px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;}
+.frame-compare button[aria-pressed="true"]{background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 2px 6px #2563eb40;}
+.frame-compare button:not([aria-pressed="true"]):hover{background:#edf3ff;color:#1d4ed8;}
 
 
 /* Upscale progress indicator */
