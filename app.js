@@ -112,11 +112,14 @@ async function loadEsrgan(){
 }
 async function runRealEsrgan(source){
  await loadEsrgan();
- const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
+ const sourceW=source.naturalWidth||source.width,sourceH=source.naturalHeight||source.height;
+ // Work at one quarter of the requested output size to keep browser memory bounded.
+ const targetLong=selectedUpscaleTarget,workW=Math.max(4,Math.round(sourceW*targetLong/Math.max(sourceW,sourceH)/4)),workH=Math.max(4,Math.round(sourceH*targetLong/Math.max(sourceW,sourceH)/4));
+ const w=workW,h=workH;
  const output=document.createElement('canvas');output.width=w*4;output.height=h*4;
  const outCtx=output.getContext('2d',{willReadFrequently:true});
  const inputCanvas=document.createElement('canvas');inputCanvas.width=w;inputCanvas.height=h;
- const inCtx=inputCanvas.getContext('2d',{willReadFrequently:true});inCtx.drawImage(source,0,0,w,h);
+ const inCtx=inputCanvas.getContext('2d',{willReadFrequently:true});inCtx.imageSmoothingEnabled=true;inCtx.imageSmoothingQuality='high';inCtx.drawImage(source,0,0,w,h);
  const tile=128,status=document.getElementById('upscaleStatus');
  const inputName=esrganSession.inputNames[0],outputName=esrganSession.outputNames[0];
  const total=Math.ceil(w/tile)*Math.ceil(h/tile);let done=0;
@@ -134,10 +137,7 @@ async function runRealEsrgan(source){
    done++;status.textContent='AI photo enhancement · '+Math.round(done/total*100)+'%';
   }
  }
- const targetLong=selectedUpscaleTarget,targetW=Math.round(output.width*targetLong/Math.max(output.width,output.height)),targetH=Math.round(output.height*targetLong/Math.max(output.width,output.height));
- const finalCanvas=document.createElement('canvas');finalCanvas.width=targetW;finalCanvas.height=targetH;
- const fctx=finalCanvas.getContext('2d');fctx.imageSmoothingEnabled=true;fctx.imageSmoothingQuality='high';fctx.drawImage(output,0,0,targetW,targetH);
- return await new Promise((resolve,reject)=>finalCanvas.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
+ return await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
 }
 document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
  if(!photo){alert('Please upload a photo first.');return}
