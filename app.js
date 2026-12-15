@@ -93,10 +93,61 @@ document.querySelectorAll('.upscale-option').forEach(b=>b.addEventListener('clic
   const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));
  });
 }));
-document.getElementById('applyUpscaleBtn').addEventListener('click',()=>{
+let esrganSession=null,esrganOrt=null;
+async function loadEsrgan(){
+ if(esrganSession)return;
+ const status=document.getElementById('upscaleStatus');
+ status.textContent='Loading AI engine…';
+ if(!window.ort){
+  await new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
+   s.onload=resolve;s.onerror=()=>reject(new Error('AI engine load nahi hua. Internet check karein.'));document.head.appendChild(s);
+  });
+ }
+ esrganOrt=window.ort;
+ esrganOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+ esrganOrt.env.wasm.numThreads=1;
+ status.textContent='Downloading Real-ESRGAN AI model (about 2.5 MB)…';
+ esrganSession=await esrganOrt.InferenceSession.create('https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx',{executionProviders:['wasm']});
+}
+async function runRealEsrgan(source){
+ await loadEsrgan();
+ const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
+ const output=document.createElement('canvas');output.width=w*4;output.height=h*4;
+ const outCtx=output.getContext('2d',{willReadFrequently:true});
+ const inputCanvas=document.createElement('canvas');inputCanvas.width=w;inputCanvas.height=h;
+ const inCtx=inputCanvas.getContext('2d',{willReadFrequently:true});inCtx.drawImage(source,0,0,w,h);
+ const tile=128,status=document.getElementById('upscaleStatus');
+ const inputName=esrganSession.inputNames[0],outputName=esrganSession.outputNames[0];
+ const total=Math.ceil(w/tile)*Math.ceil(h/tile);let done=0;
+ for(let y=0;y<h;y+=tile){
+  for(let x=0;x<w;x+=tile){
+   const tw=Math.min(tile,w-x),th=Math.min(tile,h-y);
+   const pixels=inCtx.getImageData(x,y,tw,th).data;
+   const tensorData=new Float32Array(3*tw*th);
+   for(let i=0,p=0;i<pixels.length;i+=4,p++){tensorData[p]=pixels[i]/255;tensorData[tw*th+p]=pixels[i+1]/255;tensorData[2*tw*th+p]=pixels[i+2]/255;}
+   const tensor=new esrganOrt.Tensor('float32',tensorData,[1,3,th,tw]);
+   const result=await esrganSession.run({[inputName]:tensor});
+   const out=result[outputName],arr=out.data,ow=tw*4,oh=th*4,rgba=new Uint8ClampedArray(ow*oh*4);
+   for(let p=0,q=0;p<ow*oh;p++,q+=4){rgba[q]=Math.max(0,Math.min(255,Math.round(arr[p]*255)));rgba[q+1]=Math.max(0,Math.min(255,Math.round(arr[ow*oh+p]*255)));rgba[q+2]=Math.max(0,Math.min(255,Math.round(arr[2*ow*oh+p]*255)));rgba[q+3]=255;}
+   outCtx.putImageData(new ImageData(rgba,ow,oh),x*4,y*4);
+   done++;status.textContent='AI photo enhancement · '+Math.round(done/total*100)+'%';
+  }
+ }
+ const targetLong=selectedUpscaleTarget,targetW=Math.round(output.width*targetLong/Math.max(output.width,output.height)),targetH=Math.round(output.height*targetLong/Math.max(output.width,output.height));
+ const finalCanvas=document.createElement('canvas');finalCanvas.width=targetW;finalCanvas.height=targetH;
+ const fctx=finalCanvas.getContext('2d');fctx.imageSmoothingEnabled=true;fctx.imageSmoothingQuality='high';fctx.drawImage(output,0,0,targetW,targetH);
+ return await new Promise((resolve,reject)=>finalCanvas.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
+}
+document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
  if(!photo){alert('Please upload a photo first.');return}
- const w=photo.naturalWidth||photo.width,h=photo.naturalHeight||photo.height;
- upscaleFactor=selectedUpscaleTarget/Math.max(w,h);
- draw();
+ const btn=document.getElementById('applyUpscaleBtn'),status=document.getElementById('upscaleStatus');
+ btn.disabled=true;btn.textContent='AI enhancing…';
+ try{
+  const blob=await runRealEsrgan(photo),url=URL.createObjectURL(blob),enhanced=new Image();
+  enhanced.onload=()=>{photo=enhanced;upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);status.textContent='AI enhancement complete · '+enhanced.naturalWidth+' × '+enhanced.naturalHeight+' px';btn.textContent='✓ AI Enhanced';btn.disabled=false;};
+  enhanced.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Enhanced photo load nahi hui.')};
+  enhanced.src=url;
+ }catch(error){status.textContent='AI Upscale failed: '+(error.message||'Please try a smaller image.');btn.textContent='Try AI Upscale Again';btn.disabled=false;}
 });
-document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{upscaleFactor=1;draw()});
+document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{upscaleFactor=1;draw();document.getElementById('upscaleStatus').textContent='Reset preview scaling. Upload original photo again for a fresh AI upscale.'});
