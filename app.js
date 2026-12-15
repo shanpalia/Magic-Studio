@@ -86,5 +86,17 @@ document.getElementById('resetRetouchBtn').addEventListener('click',()=>resetRet
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x===b));const isRetouch=b.dataset.tool==='Retouch';showToolPanel(b.dataset.tool);document.getElementById('toolHeading').textContent=b.dataset.tool;document.querySelector('.canvas-head small').textContent=b.dataset.tool==='Retouch'?'Fine-tune light and color':b.dataset.tool==='Expand'?'Add space around your photo':'Make your image stand out'});document.querySelectorAll('.expand-ratio').forEach(b=>b.addEventListener('click',()=>{expandRatio=b.dataset.ratio;document.querySelectorAll('.expand-ratio').forEach(x=>x.classList.toggle('active',x===b));draw()}));
 document.getElementById('expandColor').addEventListener('input',e=>{expandColor=e.target.value;document.getElementById('expandColorHex').textContent=expandColor.toUpperCase();draw()});
 document.getElementById('resetExpandBtn').addEventListener('click',()=>{expandRatio='original';expandColor='#ffffff';document.getElementById('expandColor').value=expandColor;document.getElementById('expandColorHex').textContent='#FFFFFF';document.querySelectorAll('.expand-ratio').forEach(b=>b.classList.toggle('active',b.dataset.ratio==='original'));draw()});
-document.querySelectorAll('.upscale-option').forEach(b=>b.addEventListener('click',()=>{upscaleFactor=Number(b.dataset.scale);document.querySelectorAll('.upscale-option').forEach(x=>x.classList.toggle('active',x===b));draw()}));
-document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{upscaleFactor=1;document.querySelectorAll('.upscale-option').forEach(b=>b.classList.toggle('active',b.dataset.scale==='1'));draw()});
+let selectedUpscaleTarget=2560;
+document.querySelectorAll('.upscale-option').forEach(b=>b.addEventListener('click',()=>{
+ selectedUpscaleTarget=Number(b.dataset.target);
+ document.querySelectorAll('.upscale-option').forEach(x=>{
+  const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));
+ });
+}));
+document.getElementById('applyUpscaleBtn').addEventListener('click',()=>{
+ if(!photo){alert('Please upload a photo first.');return}
+ const w=photo.naturalWidth||photo.width,h=photo.naturalHeight||photo.height;
+ upscaleFactor=selectedUpscaleTarget/Math.max(w,h);
+ draw();
+});
+document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{upscaleFactor=1;draw()});
