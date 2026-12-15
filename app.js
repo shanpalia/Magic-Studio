@@ -127,8 +127,18 @@ async function loadEsrgan(){
   modelBuffer=await response.arrayBuffer();
   setUpscaleProgress('Downloading model',100);
  }
- setUpscaleProgress('Preparing model',null);
- esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['wasm']});
+ setUpscaleProgress('Starting GPU acceleration',null);
+ try{
+  if(navigator.gpu){
+   esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['webgpu']});
+   setUpscaleProgress('GPU acceleration ready',null);
+  }
+ }catch(gpuError){esrganSession=null;}
+ if(!esrganSession){
+  setUpscaleProgress('Preparing CPU mode',null);
+  esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['wasm']});
+ }
+
 }
 async function runRealEsrgan(source){
  await loadEsrgan();
