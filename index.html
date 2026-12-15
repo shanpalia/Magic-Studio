@@ -36,6 +36,22 @@
   </div><h3>Custom color</h3><label class="color-picker"><input type="color" id="customColor" value="#ffffff"><span>Choose a color</span><code id="colorHex">#FFFFFF</code></label><button class="outline full" id="transparentBtn">Transparent background</button></section>
   <section id="gradientPanel" hidden><h3>Gradient styles</h3><div class="gradients"><button data-gradient="linear-gradient(135deg,#60a5fa,#a78bfa)"></button><button data-gradient="linear-gradient(135deg,#fda4af,#fbcfe8)"></button><button data-gradient="linear-gradient(135deg,#34d399,#a7f3d0)"></button><button data-gradient="linear-gradient(135deg,#111827,#64748b)"></button></div></section>
   <section id="imagePanel" hidden><h3>Upload a background</h3><label class="upload-bg">＋ Choose background image<input type="file" id="bgInput" accept="image/*"></label></section>
+  <section id="expandPanel" hidden>
+   <h3>Canvas size</h3>
+   <p class="muted">Add space around your photo with popular canvas ratios. Your original photo stays unchanged.</p>
+   <div class="expand-ratios">
+    <button class="expand-ratio active" data-ratio="original"><b>Original</b><small>Keep size</small></button>
+    <button class="expand-ratio" data-ratio="1:1"><b>1:1</b><small>Square</small></button>
+    <button class="expand-ratio" data-ratio="4:5"><b>4:5</b><small>Portrait</small></button>
+    <button class="expand-ratio" data-ratio="16:9"><b>16:9</b><small>Landscape</small></button>
+    <button class="expand-ratio" data-ratio="9:16"><b>9:16</b><small>Story / Reel</small></button>
+    <button class="expand-ratio" data-ratio="3:2"><b>3:2</b><small>Photo</small></button>
+   </div>
+   <h3>Canvas background</h3>
+   <label class="color-picker"><input type="color" id="expandColor" value="#ffffff"><span>Choose canvas color</span><code id="expandColorHex">#FFFFFF</code></label>
+   <button class="outline full" id="resetExpandBtn">↺ Reset canvas size</button>
+   <small id="expandDimensions" class="expand-dimensions">Upload a photo to see canvas dimensions.</small>
+  </section>
   <section id="retouchPanel" hidden>
    <h3>Photo adjustments</h3>
    <p class="muted">Fine-tune your photo. Changes appear instantly in the preview.</p>
