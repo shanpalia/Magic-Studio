@@ -164,7 +164,7 @@ async function runRealEsrgan(source){
    const out=result[outputName],arr=out.data,ow=tw*4,oh=th*4,rgba=new Uint8ClampedArray(ow*oh*4);
    for(let p=0,q=0;p<ow*oh;p++,q+=4){rgba[q]=Math.max(0,Math.min(255,Math.round(arr[p]*255)));rgba[q+1]=Math.max(0,Math.min(255,Math.round(arr[ow*oh+p]*255)));rgba[q+2]=Math.max(0,Math.min(255,Math.round(arr[2*ow*oh+p]*255)));rgba[q+3]=255;}
    outCtx.putImageData(new ImageData(rgba,ow,oh),x*4,y*4);
-   done++;setUpscaleProgress('Processing photo · '+done+'/'+total+' parts',done/total*100);
+   done++;setUpscaleProgress('Enhancing image · '+done+'/'+total+' tiles',done/total*100);
   }
  }
  return await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
@@ -175,11 +175,11 @@ document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
  btn.disabled=true;btn.textContent='Processing…';setUpscaleProgress('Starting',0);
  try{
   const blob=await runRealEsrgan(photo),url=URL.createObjectURL(blob),enhanced=new Image();
-  enhanced.onload=()=>{photo=enhanced;enhancedPhoto=enhanced;upscaleCompare=false;document.getElementById('frameCompare').hidden=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);setUpscaleProgress('Complete',100);btn.textContent='Upscale Photo';btn.disabled=false;};
+  enhanced.onload=()=>{photo=enhanced;enhancedPhoto=enhanced;upscaleCompare=false;document.getElementById('frameCompare').hidden=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameBefore').classList.remove('active');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('frameAfter').classList.add('active');upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);setUpscaleProgress('Complete',100);btn.textContent='Upscale Photo';btn.disabled=false;};
   enhanced.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Enhanced photo load nahi hui.')};
   enhanced.src=url;
  }catch(error){setUpscaleProgress('Failed: '+(error.message||'Try a smaller image.'),0);btn.textContent='Upscale Photo';btn.disabled=false;}
 });
-document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameAfter').setAttribute('aria-pressed','false');draw();});
-document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');draw();});
+document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameBefore').classList.add('active');document.getElementById('frameAfter').setAttribute('aria-pressed','false');document.getElementById('frameAfter').classList.remove('active');draw();});
+document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameBefore').classList.remove('active');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('frameAfter').classList.add('active');draw();});
 document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{if(originalPhoto){photo=originalPhoto;enhancedPhoto=null;upscaleCompare=false;document.getElementById('frameCompare').hidden=true;hasCutout=false;}upscaleFactor=1;document.getElementById('compareUpscaleBtn').textContent='⇄ Compare Original';draw();document.getElementById('upscaleStatus').textContent='Original photo restored.';document.getElementById('applyUpscaleBtn').textContent='Upscale Photo'});
