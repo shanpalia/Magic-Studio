@@ -1,8 +1,8 @@
-const canvas=document.getElementById('previewCanvas'),ctx=canvas.getContext('2d'),stage=document.getElementById('canvasStage'),dropArea=document.getElementById('canvasWrap');let photo=null,bgImage=null,bg='#ffffff',gradient=null,transparent=false,zoom=1,compare=false;
+const canvas=document.getElementById('previewCanvas'),ctx=canvas.getContext('2d'),stage=document.getElementById('canvasStage'),dropArea=document.getElementById('canvasWrap');let photo=null,bgImage=null,bg='#ffffff',gradient=null,transparent=false,zoom=1,compare=false,hasCutout=false;
 const empty=document.getElementById('emptyState');
 function draw(){if(!photo)return;const w=photo.naturalWidth||photo.width,h=photo.naturalHeight||photo.height;const availableW=Math.max(100,stage.clientWidth||700),availableH=Math.max(100,stage.clientHeight||500);const fit=Math.min(availableW/w,availableH/h,360/h);canvas.width=w;canvas.height=h;canvas.style.width=Math.max(1,Math.round(w*fit*zoom))+'px';canvas.style.height=Math.max(1,Math.round(h*fit*zoom))+'px';canvas.style.transform='none';ctx.clearRect(0,0,w,h);if(bgImage&&!compare){ctx.drawImage(bgImage,0,0,w,h)}else if(!transparent&&!compare){if(gradient){const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#60a5fa');g.addColorStop(1,'#a78bfa');ctx.fillStyle=g}else{ctx.fillStyle=bg}ctx.fillRect(0,0,w,h)}ctx.drawImage(photo,0,0,w,h)}
 function loadImage(file,callback){if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file (JPG, PNG or WEBP).');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{callback(img);URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);alert('This image could not be opened. Please try another file.')};img.src=url}
-function openPhoto(file){loadImage(file,img=>{photo=img;empty.hidden=true;canvas.hidden=false;dropArea.classList.add('has-image');bgImage=null;compare=false;zoom=1;document.getElementById('zoomLabel').textContent='100%';draw()})}
+function openPhoto(file){loadImage(file,img=>{photo=img;hasCutout=false;empty.hidden=true;canvas.hidden=false;dropArea.classList.add('has-image');bgImage=null;compare=false;zoom=1;document.getElementById('zoomLabel').textContent='100%';draw()})}
 document.getElementById('imageInput').addEventListener('change',e=>{openPhoto(e.target.files[0]);e.target.value=''});
 ['dragenter','dragover'].forEach(name=>dropArea.addEventListener(name,e=>{e.preventDefault();e.stopPropagation();dropArea.classList.add('drag-over')}));
 ['dragleave','dragend','drop'].forEach(name=>dropArea.addEventListener(name,e=>{e.preventDefault();e.stopPropagation();if(name!=='dragleave'||!dropArea.contains(e.relatedTarget))dropArea.classList.remove('drag-over')}));
@@ -22,7 +22,7 @@ document.getElementById('downloadBtn').addEventListener('click',()=>{
  exportCanvas.width=canvas.width;exportCanvas.height=canvas.height;
  const exportCtx=exportCanvas.getContext('2d');
  if(format==='transparent'){
-  if(!transparent){alert('Transparent PNG ke liye pehle AI Background Remover chalayein.');return}
+  if(!hasCutout){alert('Transparent PNG ke liye pehle AI Background Remover chalayein.');return}
   exportCtx.drawImage(photo,0,0,exportCanvas.width,exportCanvas.height);
  }else{
   if(format==='jpg'&&transparent){exportCtx.fillStyle='#ffffff';exportCtx.fillRect(0,0,exportCanvas.width,exportCanvas.height);}
@@ -66,7 +66,7 @@ removeBtn.addEventListener('click',async()=>{
     for(let i=3;i<data.length;i+=4){const a=data[i];if(a<105)data[i]=0;else if(a<210)data[i]=Math.min(255,Math.round((a-105)*255/105));}
     cleanCtx.putImageData(pixels,0,0);
     const cleanedUrl=clean.toDataURL('image/png'),cleaned=new Image();
-    cleaned.onload=()=>{photo=cleaned;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);removeStatus.textContent='Background cleaned. Very fine hair edges may still need manual touch-up.';removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;};
+    cleaned.onload=()=>{photo=cleaned;hasCutout=true;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);removeStatus.textContent='Background cleaned. Very fine hair edges may still need manual touch-up.';removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;};
     cleaned.onerror=()=>{URL.revokeObjectURL(resultUrl);throw new Error('Could not finish transparent image cleanup.');};
     cleaned.src=cleanedUrl;
    }catch(cleanError){URL.revokeObjectURL(resultUrl);throw cleanError;}
