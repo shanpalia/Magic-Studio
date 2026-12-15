@@ -120,7 +120,7 @@ async function runRealEsrgan(source){
  const outCtx=output.getContext('2d',{willReadFrequently:true});
  const inputCanvas=document.createElement('canvas');inputCanvas.width=w;inputCanvas.height=h;
  const inCtx=inputCanvas.getContext('2d',{willReadFrequently:true});inCtx.imageSmoothingEnabled=true;inCtx.imageSmoothingQuality='high';inCtx.drawImage(source,0,0,w,h);
- const tile=128,status=document.getElementById('upscaleStatus');
+ const tile=256,status=document.getElementById('upscaleStatus');
  const inputName=esrganSession.inputNames[0],outputName=esrganSession.outputNames[0];
  const total=Math.ceil(w/tile)*Math.ceil(h/tile);let done=0;
  for(let y=0;y<h;y+=tile){
@@ -150,14 +150,6 @@ document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
   enhanced.src=url;
  }catch(error){status.textContent='Processing failed: '+(error.message||'Please try a smaller image.');btn.textContent='Upscale Photo';btn.disabled=false;}
 });
-document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameAfter').setAttribute('aria-pressed','false');document.getElementById('compareUpscaleBtn').textContent='Show Enhanced';document.getElementById('upscaleStatus').textContent='Showing original photo';draw();});
-document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('compareUpscaleBtn').textContent='⇄ Compare Original';document.getElementById('upscaleStatus').textContent='Showing enhanced photo';draw();});
-document.getElementById('compareUpscaleBtn').addEventListener('click',()=>{
- if(!enhancedPhoto){document.getElementById('upscaleStatus').textContent='Pehle photo ko upscale karein, phir original se compare karein.';return}
- upscaleCompare=!upscaleCompare;
- document.getElementById('frameBefore').setAttribute('aria-pressed',String(upscaleCompare));document.getElementById('frameAfter').setAttribute('aria-pressed',String(!upscaleCompare));
- document.getElementById('compareUpscaleBtn').textContent=upscaleCompare?'Show Enhanced':'⇄ Compare Original';
- document.getElementById('upscaleStatus').textContent=upscaleCompare?'Showing original photo':'Showing enhanced photo';
- draw();
-});
+document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameAfter').setAttribute('aria-pressed','false');document.getElementById('upscaleStatus').textContent='Showing original photo';draw();});
+document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('upscaleStatus').textContent='Showing enhanced photo';draw();});
 document.getElementById('resetUpscaleBtn').addEventListener('click',()=>{if(originalPhoto){photo=originalPhoto;enhancedPhoto=null;upscaleCompare=false;document.getElementById('frameCompare').hidden=true;hasCutout=false;}upscaleFactor=1;document.getElementById('compareUpscaleBtn').textContent='⇄ Compare Original';draw();document.getElementById('upscaleStatus').textContent='Original photo restored.';document.getElementById('applyUpscaleBtn').textContent='Upscale Photo'});
