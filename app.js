@@ -94,10 +94,10 @@ document.querySelectorAll('.upscale-option').forEach(b=>b.addEventListener('clic
  });
 }));
 let esrganSession=null,esrganOrt=null;
+function setUpscaleProgress(label,percent=null){const wrap=document.getElementById('upscaleProgressWrap'),txt=document.getElementById('upscaleProgressText'),pct=document.getElementById('upscaleProgressPercent'),fill=document.getElementById('upscaleProgressFill');if(!wrap)return;wrap.hidden=false;txt.textContent=label;if(percent===null){pct.textContent='…';fill.style.width='12%';fill.classList.add('indeterminate')}else{const value=Math.max(0,Math.min(100,Math.round(percent)));pct.textContent=value+'%';fill.style.width=value+'%';fill.classList.remove('indeterminate')}}
 async function loadEsrgan(){
  if(esrganSession)return;
- const status=document.getElementById('upscaleStatus');
- status.textContent='Loading processing engine…';
+ setUpscaleProgress('Loading processing engine',0);
  if(!window.ort){
   await new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
@@ -107,7 +107,7 @@ async function loadEsrgan(){
  esrganOrt=window.ort;
  esrganOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
  esrganOrt.env.wasm.numThreads=1;
- status.textContent='Loading image processing model…';
+ setUpscaleProgress('Loading model',0);
  esrganSession=await esrganOrt.InferenceSession.create('https://huggingface.co/thisismert/real-esrgan-onnx/resolve/main/onnx/realesr-general-x4v3_fp16.onnx',{executionProviders:['wasm']});
 }
 async function runRealEsrgan(source){
@@ -120,7 +120,7 @@ async function runRealEsrgan(source){
  const outCtx=output.getContext('2d',{willReadFrequently:true});
  const inputCanvas=document.createElement('canvas');inputCanvas.width=w;inputCanvas.height=h;
  const inCtx=inputCanvas.getContext('2d',{willReadFrequently:true});inCtx.imageSmoothingEnabled=true;inCtx.imageSmoothingQuality='high';inCtx.drawImage(source,0,0,w,h);
- const tile=256,status=document.getElementById('upscaleStatus');
+ const tile=256;
  const inputName=esrganSession.inputNames[0],outputName=esrganSession.outputNames[0];
  const total=Math.ceil(w/tile)*Math.ceil(h/tile);let done=0;
  for(let y=0;y<h;y+=tile){
@@ -134,7 +134,7 @@ async function runRealEsrgan(source){
    const out=result[outputName],arr=out.data,ow=tw*4,oh=th*4,rgba=new Uint8ClampedArray(ow*oh*4);
    for(let p=0,q=0;p<ow*oh;p++,q+=4){rgba[q]=Math.max(0,Math.min(255,Math.round(arr[p]*255)));rgba[q+1]=Math.max(0,Math.min(255,Math.round(arr[ow*oh+p]*255)));rgba[q+2]=Math.max(0,Math.min(255,Math.round(arr[2*ow*oh+p]*255)));rgba[q+3]=255;}
    outCtx.putImageData(new ImageData(rgba,ow,oh),x*4,y*4);
-   done++;status.textContent='Processing photo · '+Math.round(done/total*100)+'%';
+   done++;setUpscaleProgress('Processing photo',done/total*100);
   }
  }
  return await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
@@ -142,13 +142,13 @@ async function runRealEsrgan(source){
 document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
  if(!photo){alert('Please upload a photo first.');return}
  const btn=document.getElementById('applyUpscaleBtn'),status=document.getElementById('upscaleStatus');
- btn.disabled=true;btn.textContent='Processing…';
+ btn.disabled=true;btn.textContent='Processing…';setUpscaleProgress('Starting',0);
  try{
   const blob=await runRealEsrgan(photo),url=URL.createObjectURL(blob),enhanced=new Image();
-  enhanced.onload=()=>{photo=enhanced;enhancedPhoto=enhanced;upscaleCompare=false;document.getElementById('frameCompare').hidden=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);status.textContent='Processing complete · '+enhanced.naturalWidth+' × '+enhanced.naturalHeight+' px';btn.textContent='Upscale Photo';btn.disabled=false;};
+  enhanced.onload=()=>{photo=enhanced;enhancedPhoto=enhanced;upscaleCompare=false;document.getElementById('frameCompare').hidden=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);setUpscaleProgress('Complete',100);btn.textContent='Upscale Photo';btn.disabled=false;};
   enhanced.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Enhanced photo load nahi hui.')};
   enhanced.src=url;
- }catch(error){status.textContent='Processing failed: '+(error.message||'Please try a smaller image.');btn.textContent='Upscale Photo';btn.disabled=false;}
+ }catch(error){setUpscaleProgress('Failed: '+(error.message||'Try a smaller image.'),0);btn.textContent='Upscale Photo';btn.disabled=false;}
 });
 document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameAfter').setAttribute('aria-pressed','false');document.getElementById('upscaleStatus').textContent='Showing original photo';draw();});
 document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('upscaleStatus').textContent='Showing enhanced photo';draw();});
