@@ -2,11 +2,14 @@
 .remove-card{margin-top:20px;padding:15px;border:1px solid #dce5f0;background:#f7f9fc;border-radius:12px}.remove-card h3{margin:0 0 7px;font-size:13px}.remove-card .muted{margin:0}.remove-card small{display:block;margin-top:9px;color:#8994a4;font-size:10px;line-height:1.5}.remove-card button:disabled{opacity:.65;cursor:wait}.ai-card{margin-top:16px}
 
 /* Compact editor frame once an image is loaded */
-.canvas-wrap.has-image{flex:0 0 400px;height:400px;max-height:calc(100vh - 190px);padding:14px;}
+.canvas-wrap.has-image{flex:0 0 325px;height:325px;max-height:325px;padding:14px;}
 .canvas-wrap.has-image .canvas-stage{height:100%;max-height:100%;}
 .canvas-wrap.has-image canvas{max-height:100%;}
-@media(max-width:900px){.canvas-wrap.has-image{height:360px;flex-basis:360px;max-height:60vh;}}
-@media(max-width:560px){.canvas-wrap.has-image{height:320px;flex-basis:320px;max-height:55vh;margin:12px 0;padding:10px;}}
+@media(max-width:900px){.canvas-wrap.has-image{height:325px;flex-basis:325px;max-height:325px;}}
+@media(max-width:560px){.canvas-wrap.has-image{height:325px;flex-basis:325px;max-height:325px;margin:12px 0;padding:10px;}}
 
 .download-format{height:38px;max-width:145px;padding:0 10px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:#4d5a6d;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;}
 @media(max-width:560px){.download-format{max-width:112px;padding:0 6px;font-size:10px;}}
+
+.remove-card.remove-focus{border-color:#263f60;box-shadow:0 0 0 3px #263f601c;animation:removeFocusPulse 1.5s ease-in-out 2;}
+@keyframes removeFocusPulse{50%{box-shadow:0 0 0 6px #263f6020;}}
