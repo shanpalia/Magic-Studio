@@ -1,8 +1,8 @@
 const canvas=document.getElementById('previewCanvas'),ctx=canvas.getContext('2d'),stage=document.getElementById('canvasStage'),dropArea=document.getElementById('canvasWrap');let photo=null,bgImage=null,bg='#ffffff',gradient=null,transparent=false,zoom=1,compare=false;
 const empty=document.getElementById('emptyState');
-function draw(){if(!photo)return;const maxW=900,maxH=650,s=Math.min(maxW/photo.width,maxH/photo.height,1);canvas.width=Math.round(photo.width*s);canvas.height=Math.round(photo.height*s);canvas.style.width=(canvas.width*zoom)+'px';canvas.style.height=(canvas.height*zoom)+'px';ctx.clearRect(0,0,canvas.width,canvas.height);if(bgImage&&!compare){ctx.drawImage(bgImage,0,0,canvas.width,canvas.height)}else if(!transparent&&!compare){if(gradient){const g=ctx.createLinearGradient(0,0,canvas.width,canvas.height);g.addColorStop(0,'#60a5fa');g.addColorStop(1,'#a78bfa');ctx.fillStyle=g}else{ctx.fillStyle=bg}ctx.fillRect(0,0,canvas.width,canvas.height)}ctx.drawImage(photo,0,0,canvas.width,canvas.height)}
+function draw(){if(!photo)return;const maxW=900,maxH=520,s=Math.min(maxW/photo.width,maxH/photo.height,1),displayW=Math.round(photo.width*s),displayH=Math.round(photo.height*s);canvas.width=photo.width;canvas.height=photo.height;canvas.style.width=(displayW*zoom)+'px';canvas.style.height=(displayH*zoom)+'px';ctx.clearRect(0,0,canvas.width,canvas.height);if(bgImage&&!compare){ctx.drawImage(bgImage,0,0,canvas.width,canvas.height)}else if(!transparent&&!compare){if(gradient){const g=ctx.createLinearGradient(0,0,canvas.width,canvas.height);g.addColorStop(0,'#60a5fa');g.addColorStop(1,'#a78bfa');ctx.fillStyle=g}else{ctx.fillStyle=bg}ctx.fillRect(0,0,canvas.width,canvas.height)}ctx.drawImage(photo,0,0,canvas.width,canvas.height)}
 function loadImage(file,callback){if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file (JPG, PNG or WEBP).');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{callback(img);URL.revokeObjectURL(url)};img.onerror=()=>{URL.revokeObjectURL(url);alert('This image could not be opened. Please try another file.')};img.src=url}
-function openPhoto(file){loadImage(file,img=>{photo=img;empty.hidden=true;canvas.hidden=false;bgImage=null;compare=false;draw()})}
+function openPhoto(file){loadImage(file,img=>{photo=img;empty.hidden=true;canvas.hidden=false;bgImage=null;compare=false;zoom=1;document.getElementById('zoomLabel').textContent='100%';draw()})}
 document.getElementById('imageInput').addEventListener('change',e=>{openPhoto(e.target.files[0]);e.target.value=''});
 ['dragenter','dragover'].forEach(name=>dropArea.addEventListener(name,e=>{e.preventDefault();e.stopPropagation();dropArea.classList.add('drag-over')}));
 ['dragleave','dragend','drop'].forEach(name=>dropArea.addEventListener(name,e=>{e.preventDefault();e.stopPropagation();if(name!=='dragleave'||!dropArea.contains(e.relatedTarget))dropArea.classList.remove('drag-over')}));
@@ -21,7 +21,7 @@ const removeBtn=document.getElementById('removeBgBtn'),removeStatus=document.get
 let removeBackgroundFn=null;
 removeBtn.addEventListener('click',async()=>{
  if(!photo){removeStatus.textContent='Please upload a photo first.';return}
- removeBtn.disabled=true;removeBtn.textContent='Preparing AI model…';removeStatus.textContent='Loading the background-removal AI model. First use may take a while.';
+ removeBtn.disabled=true;removeBtn.textContent='Preparing AI model…';removeStatus.textContent='Loading the higher-quality AI model. First use may take longer.';
  try{
   if(!removeBackgroundFn){
    const module=await import('https://esm.sh/@imgly/background-removal@1.7.0');
@@ -32,14 +32,14 @@ removeBtn.addEventListener('click',async()=>{
   sourceCanvas.getContext('2d').drawImage(photo,0,0,sourceCanvas.width,sourceCanvas.height);
   const sourceBlob=await new Promise((resolve,reject)=>sourceCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare image.')),'image/png'));
   removeBtn.textContent='Removing background…';
-  const result=await removeBackgroundFn(sourceBlob,{model:'small',progress:(key,current,total)=>{
+  const result=await removeBackgroundFn(sourceBlob,{model:'medium',progress:(key,current,total)=>{
    const pct=total?Math.round(current/total*100):0;
    removeStatus.textContent=(key&&key.startsWith('fetch:')?'Downloading AI model':'Processing image')+' · '+pct+'%';
   }});
   const resultUrl=URL.createObjectURL(result),cutout=new Image();
   cutout.onload=()=>{
    photo=cutout;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);
-   removeStatus.textContent='Background removed! Choose a new background or download your transparent PNG.';
+   removeStatus.textContent='Background removal complete. Check hair and clothing edges, then choose a new background or download PNG.';
    removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;
   };
   cutout.onerror=()=>{URL.revokeObjectURL(resultUrl);throw new Error('Could not load the processed image.')};
