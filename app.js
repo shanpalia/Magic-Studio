@@ -17,5 +17,37 @@ document.getElementById('bgInput').addEventListener('change',e=>loadImage(e.targ
 document.getElementById('compareBtn').addEventListener('click',()=>{compare=!compare;draw();document.getElementById('compareBtn').textContent=compare?'Show edit':'⇄ Compare'});
 document.getElementById('downloadBtn').addEventListener('click',()=>{if(!photo){alert('Please upload a photo first.');return}const a=document.createElement('a');a.download='my-studio-edit.png';a.href=canvas.toDataURL('image/png');a.click()});
 document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(zoom+.1,2);document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';draw()};document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(.5,zoom-.1);document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';draw()};
+const removeBtn=document.getElementById('removeBgBtn'),removeStatus=document.getElementById('removeStatus');
+let removeBackgroundFn=null;
+removeBtn.addEventListener('click',async()=>{
+ if(!photo){removeStatus.textContent='Please upload a photo first.';return}
+ removeBtn.disabled=true;removeBtn.textContent='Preparing AI model…';removeStatus.textContent='Loading the background-removal AI model. First use may take a while.';
+ try{
+  if(!removeBackgroundFn){
+   const module=await import('https://esm.sh/@imgly/background-removal@1.7.0');
+   removeBackgroundFn=module.removeBackground||module.default;
+  }
+  const sourceCanvas=document.createElement('canvas');
+  sourceCanvas.width=photo.naturalWidth||photo.width;sourceCanvas.height=photo.naturalHeight||photo.height;
+  sourceCanvas.getContext('2d').drawImage(photo,0,0,sourceCanvas.width,sourceCanvas.height);
+  const sourceBlob=await new Promise((resolve,reject)=>sourceCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare image.')),'image/png'));
+  removeBtn.textContent='Removing background…';
+  const result=await removeBackgroundFn(sourceBlob,{model:'small',progress:(key,current,total)=>{
+   const pct=total?Math.round(current/total*100):0;
+   removeStatus.textContent=(key&&key.startsWith('fetch:')?'Downloading AI model':'Processing image')+' · '+pct+'%';
+  }});
+  const resultUrl=URL.createObjectURL(result),cutout=new Image();
+  cutout.onload=()=>{
+   photo=cutout;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);
+   removeStatus.textContent='Background removed! Choose a new background or download your transparent PNG.';
+   removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;
+  };
+  cutout.onerror=()=>{URL.revokeObjectURL(resultUrl);throw new Error('Could not load the processed image.')};
+  cutout.src=resultUrl;
+ }catch(error){
+  removeStatus.textContent='Could not remove background: '+(error&&error.message?error.message:'Please check your internet connection and try again.');
+  removeBtn.textContent='✦ Try Again';removeBtn.disabled=false;
+ }
+});
 document.getElementById('aiBtn').onclick=()=>{document.getElementById('aiMessage').textContent='AI background generation is not connected yet. This feature needs an AI image API.'};
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('toolHeading').textContent=b.dataset.tool});
