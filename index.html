@@ -36,6 +36,18 @@
   </div><h3>Custom color</h3><label class="color-picker"><input type="color" id="customColor" value="#ffffff"><span>Choose a color</span><code id="colorHex">#FFFFFF</code></label><button class="outline full" id="transparentBtn">Transparent background</button></section>
   <section id="gradientPanel" hidden><h3>Gradient styles</h3><div class="gradients"><button data-gradient="linear-gradient(135deg,#60a5fa,#a78bfa)"></button><button data-gradient="linear-gradient(135deg,#fda4af,#fbcfe8)"></button><button data-gradient="linear-gradient(135deg,#34d399,#a7f3d0)"></button><button data-gradient="linear-gradient(135deg,#111827,#64748b)"></button></div></section>
   <section id="imagePanel" hidden><h3>Upload a background</h3><label class="upload-bg">＋ Choose background image<input type="file" id="bgInput" accept="image/*"></label></section>
+  <section id="upscalePanel" hidden>
+   <h3>Increase image resolution</h3>
+   <p class="muted">Create a larger image while keeping the same composition.</p>
+   <div class="upscale-options">
+    <button class="upscale-option active" data-scale="1"><b>Original</b><small>Current resolution</small></button>
+    <button class="upscale-option" data-scale="2"><b>2× Upscale</b><small>Double width and height</small></button>
+    <button class="upscale-option" data-scale="4"><b>4× Upscale</b><small>Four times width and height</small></button>
+   </div>
+   <div class="upscale-info"><span>Output resolution</span><b id="upscaleDimensions">Upload a photo</b></div>
+   <button class="outline full" id="resetUpscaleBtn">↺ Reset to original</button>
+   <p class="upscale-note">High-quality browser resizing · No API key or per-image charge. This increases pixel dimensions but does not create new AI details.</p>
+  </section>
   <section id="expandPanel" hidden>
    <h3>Canvas size</h3>
    <p class="muted">Add space around your photo with popular canvas ratios. Your original photo stays unchanged.</p>
