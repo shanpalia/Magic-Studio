@@ -38,9 +38,18 @@ removeBtn.addEventListener('click',async()=>{
   }});
   const resultUrl=URL.createObjectURL(result),cutout=new Image();
   cutout.onload=()=>{
-   photo=cutout;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);
-   removeStatus.textContent='Background removal complete. Check hair and clothing edges, then choose a new background or download PNG.';
-   removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;
+   try{
+    const clean=document.createElement('canvas');clean.width=cutout.naturalWidth;clean.height=cutout.naturalHeight;
+    const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(cutout,0,0);
+    const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height),data=pixels.data;
+    // Reduce faint semi-transparent background haze/shadows while retaining stronger subject edges.
+    for(let i=3;i<data.length;i+=4){const a=data[i];if(a<105)data[i]=0;else if(a<210)data[i]=Math.min(255,Math.round((a-105)*255/105));}
+    cleanCtx.putImageData(pixels,0,0);
+    const cleanedUrl=clean.toDataURL('image/png'),cleaned=new Image();
+    cleaned.onload=()=>{photo=cleaned;bgImage=null;transparent=true;gradient=null;compare=false;stage.style.background='repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50% / 18px 18px';draw();URL.revokeObjectURL(resultUrl);removeStatus.textContent='Background cleaned. Very fine hair edges may still need manual touch-up.';removeBtn.textContent='✓ Background Removed';removeBtn.disabled=false;};
+    cleaned.onerror=()=>{URL.revokeObjectURL(resultUrl);throw new Error('Could not finish transparent image cleanup.');};
+    cleaned.src=cleanedUrl;
+   }catch(cleanError){URL.revokeObjectURL(resultUrl);throw cleanError;}
   };
   cutout.onerror=()=>{URL.revokeObjectURL(resultUrl);throw new Error('Could not load the processed image.')};
   cutout.src=resultUrl;
