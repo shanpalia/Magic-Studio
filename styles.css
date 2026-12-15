@@ -7,3 +7,6 @@
 .canvas-wrap.has-image canvas{max-height:100%;}
 @media(max-width:900px){.canvas-wrap.has-image{height:360px;flex-basis:360px;max-height:60vh;}}
 @media(max-width:560px){.canvas-wrap.has-image{height:320px;flex-basis:320px;max-height:55vh;margin:12px 0;padding:10px;}}
+
+.download-format{height:38px;max-width:145px;padding:0 10px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:#4d5a6d;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;}
+@media(max-width:560px){.download-format{max-width:112px;padding:0 6px;font-size:10px;}}
