@@ -114,10 +114,23 @@ async function saveCachedModel(buffer){
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(ESRGAN_CACHE_STORE,'readwrite');tx.objectStore(ESRGAN_CACHE_STORE).put(buffer,ESRGAN_CACHE_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Cache save failed'))})}
  finally{db.close()}
 }
-function setUpscaleProgress(label,percent=null){const wrap=document.getElementById('upscaleProgressWrap'),txt=document.getElementById('upscaleProgressText'),pct=document.getElementById('upscaleProgressPercent'),fill=document.getElementById('upscaleProgressFill');if(!wrap)return;wrap.hidden=false;txt.textContent=label;if(percent===null){pct.textContent='…';fill.style.width='12%';fill.classList.add('indeterminate')}else{const value=Math.max(0,Math.min(100,Math.round(percent)));pct.textContent=value+'%';fill.style.width=value+'%';fill.classList.remove('indeterminate')}}
+let upscaleProgressValue=0;
+function setUpscaleProgress(label,percent=null){
+ const wrap=document.getElementById('upscaleProgressWrap'),txt=document.getElementById('upscaleProgressText'),pct=document.getElementById('upscaleProgressPercent'),fill=document.getElementById('upscaleProgressFill');
+ if(!wrap)return;
+ wrap.hidden=false;
+ if(label)txt.textContent=label;
+ if(percent!==null){
+  upscaleProgressValue=Math.max(upscaleProgressValue,Math.min(100,Math.max(0,percent)));
+  const value=Math.round(upscaleProgressValue);
+  pct.textContent=value+'%';fill.style.width=value+'%';fill.classList.remove('indeterminate');
+ }else{
+  pct.textContent=Math.round(upscaleProgressValue)+'%';fill.style.width=Math.max(2,upscaleProgressValue)+'%';fill.classList.remove('indeterminate');
+ }
+}
 async function loadEsrgan(){
  if(esrganSession)return;
- setUpscaleProgress('Loading processing engine',null);
+ setUpscaleProgress('Preparing image enhancement',3);
  if(!window.ort){
   await new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
@@ -130,10 +143,10 @@ async function loadEsrgan(){
  let modelBuffer=null;
  try{
   modelBuffer=await getCachedModel();
-  if(modelBuffer)setUpscaleProgress('Using saved AI model · no download needed',100);
+  if(modelBuffer)setUpscaleProgress('AI model ready',25);
  }catch(cacheReadError){modelBuffer=null;}
  if(!modelBuffer){
-  setUpscaleProgress('Downloading AI model for first use',null);
+  setUpscaleProgress('Downloading AI model for first use',5);
   const response=await fetch(ESRGAN_MODEL_URL);
   if(!response.ok)throw new Error('Model download nahi ho paya.');
   const totalBytes=Number(response.headers.get('content-length'))||0;
@@ -142,26 +155,26 @@ async function loadEsrgan(){
    while(true){
     const part=await reader.read();if(part.done)break;
     chunks.push(part.value);received+=part.value.length;
-    if(totalBytes)setUpscaleProgress('Downloading AI model',received/totalBytes*100);
+    if(totalBytes)setUpscaleProgress('Downloading AI model',5+(received/totalBytes*20));
    }
    const bytes=new Uint8Array(received);let offset=0;
    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
    modelBuffer=bytes.buffer;
   }else{
    modelBuffer=await response.arrayBuffer();
-   setUpscaleProgress('Downloading AI model',100);
+   setUpscaleProgress('Downloading AI model',25);
   }
-  try{await saveCachedModel(modelBuffer);setUpscaleProgress('AI model downloaded and saved for next time',100)}catch(cacheWriteError){setUpscaleProgress('Model ready · browser storage unavailable, may download again',100)}
+  try{await saveCachedModel(modelBuffer);setUpscaleProgress('AI model saved for next time',25)}catch(cacheWriteError){setUpscaleProgress('AI model ready',25)}
  }
- setUpscaleProgress('Starting GPU acceleration',null);
+ setUpscaleProgress('Preparing enhancement engine',28);
  try{
   if(navigator.gpu){
    esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['webgpu']});
-   setUpscaleProgress('GPU acceleration ready',null);
+   setUpscaleProgress('Enhancement engine ready',35);
   }
  }catch(gpuError){esrganSession=null;}
  if(!esrganSession){
-  setUpscaleProgress('Preparing CPU mode',null);
+  setUpscaleProgress('Preparing enhancement engine',32);
   esrganSession=await esrganOrt.InferenceSession.create(modelBuffer,{executionProviders:['wasm']});
  }
 
@@ -190,7 +203,7 @@ async function runRealEsrgan(source){
    const out=result[outputName],arr=out.data,ow=tw*4,oh=th*4,rgba=new Uint8ClampedArray(ow*oh*4);
    for(let p=0,q=0;p<ow*oh;p++,q+=4){rgba[q]=Math.max(0,Math.min(255,Math.round(arr[p]*255)));rgba[q+1]=Math.max(0,Math.min(255,Math.round(arr[ow*oh+p]*255)));rgba[q+2]=Math.max(0,Math.min(255,Math.round(arr[2*ow*oh+p]*255)));rgba[q+3]=255;}
    outCtx.putImageData(new ImageData(rgba,ow,oh),x*4,y*4);
-   done++;setUpscaleProgress('Enhancing image · '+done+'/'+total+' tiles',done/total*100);
+   done++;setUpscaleProgress('Enhancing image · '+done+'/'+total+' parts',35+(done/total*64));
   }
  }
  return await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(new Error('Enhanced image export nahi hua.')),'image/png'));
@@ -198,13 +211,13 @@ async function runRealEsrgan(source){
 document.getElementById('applyUpscaleBtn').addEventListener('click',async()=>{
  if(!photo){alert('Please upload a photo first.');return}
  const btn=document.getElementById('applyUpscaleBtn'),status=document.getElementById('upscaleStatus');
- btn.disabled=true;btn.textContent='Processing…';setUpscaleProgress('Starting',0);
+ btn.disabled=true;btn.textContent='Processing…';upscaleProgressValue=0;setUpscaleProgress('Preparing image',1);
  try{
   const blob=await runRealEsrgan(photo),url=URL.createObjectURL(blob),enhanced=new Image();
   enhanced.onload=()=>{photo=enhanced;enhancedPhoto=enhanced;upscaleCompare=false;document.getElementById('frameCompare').hidden=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameBefore').classList.remove('active');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('frameAfter').classList.add('active');upscaleFactor=1;hasCutout=false;draw();URL.revokeObjectURL(url);setUpscaleProgress('Complete',100);btn.textContent='Upscale Photo';btn.disabled=false;};
   enhanced.onerror=()=>{URL.revokeObjectURL(url);throw new Error('Enhanced photo load nahi hui.')};
   enhanced.src=url;
- }catch(error){setUpscaleProgress('Failed: '+(error.message||'Try a smaller image.'),0);btn.textContent='Upscale Photo';btn.disabled=false;}
+ }catch(error){setUpscaleProgress('Could not finish: '+(error.message||'Try a smaller image.'));btn.textContent='Upscale Photo';btn.disabled=false;}
 });
 document.getElementById('frameBefore').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=true;document.getElementById('frameBefore').setAttribute('aria-pressed','true');document.getElementById('frameBefore').classList.add('active');document.getElementById('frameAfter').setAttribute('aria-pressed','false');document.getElementById('frameAfter').classList.remove('active');draw();});
 document.getElementById('frameAfter').addEventListener('click',()=>{if(!enhancedPhoto)return;upscaleCompare=false;document.getElementById('frameBefore').setAttribute('aria-pressed','false');document.getElementById('frameBefore').classList.remove('active');document.getElementById('frameAfter').setAttribute('aria-pressed','true');document.getElementById('frameAfter').classList.add('active');draw();});
